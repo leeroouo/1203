@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10243a">
+<title>重力測量實驗紀錄</title>
+<style>
+:root{color-scheme:light;--ink:#17283b;--muted:#64748b;--line:#dbe3ec;--paper:#f4f7fb;--blue:#245b91}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.65 system-ui,-apple-system,"Noto Sans TC",sans-serif}
+header{background:linear-gradient(130deg,#10243a,#245b91);color:white;padding:42px 20px}
+.wrap{max-width:960px;margin:auto;padding:0 18px}header h1{font-size:clamp(27px,5vw,42px);margin:0 0 8px}header p{margin:0;color:#d9e8f6}
+main{padding:26px 0 60px}.card{background:white;border:1px solid var(--line);border-radius:16px;padding:22px;margin:0 0 18px;box-shadow:0 5px 20px #18314b0a}
+h2{font-size:20px;margin:0 0 12px}.muted{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+label{display:block;font-weight:600;font-size:14px}input,select{width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:9px;font:inherit;margin-top:5px;background:white}
+button{border:0;border-radius:9px;padding:10px 15px;background:var(--blue);color:white;font:inherit;font-weight:650;cursor:pointer;margin:8px 8px 0 0}button.secondary{background:#e8eef5;color:var(--ink)}button.danger{background:#fff0f0;color:#a12d2d}
+.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:540px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line)}th{font-size:13px;color:var(--muted)}
+.stat{font-size:24px;font-weight:750}.note{background:#f0f6fc;border-left:4px solid #4d83b5;padding:12px 14px;border-radius:7px}
+footer{text-align:center;color:var(--muted);padding:20px;font-size:13px}
+@media(max-width:520px){.card{padding:16px}header{padding:32px 0}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>重力測量實驗</h1><p>重複測量・原始數據紀錄・結果整理</p></div></header>
+<main class="wrap">
+<section class="card"><h2>實驗概覽</h2><p class="muted">本頁用來保存每次測量的原始讀值。請先依實際裝置確認測量項目與單位；目前不預設實驗原理，也不會自動編造重力加速度結果。</p><div class="note">提醒：每次測量都應保留原始讀值、單位及必要條件。若有異常，請寫在備註中，不要直接覆蓋或刪除原始紀錄。</div></section>
+<section class="card"><h2>新增測量紀錄</h2><div class="grid">
+<label>測量輪次<input id="round" type="number" min="1" value="1"></label>
+<label>本輪第幾次<input id="trial" type="number" min="1" value="1"></label>
+<label>測量數值<input id="value" type="number" step="any" placeholder="輸入實測讀值"></label>
+<label>單位<input id="unit" placeholder="例如：s、m、cm"></label>
+<label style="grid-column:1/-1">測量條件／備註<input id="notes" placeholder="裝置設定、異常狀況或其他條件"></label>
+</div><button id="add">加入紀錄</button><button class="secondary" id="csv">匯出 CSV</button><button class="secondary" id="clear">清空本機紀錄</button></section>
+<section class="card"><h2>測量資料</h2><p class="muted" id="count">目前 0 筆紀錄</p><div class="table-wrap"><table><thead><tr><th>序號</th><th>輪次</th><th>次數</th><th>數值</th><th>單位</th><th>備註</th></tr></thead><tbody id="rows"><tr><td colspan="6" class="muted">尚無測量資料</td></tr></tbody></table></div></section>
+<section class="card"><h2>後續分析</h2><p class="muted">待確認實際測量方法、公式及數據單位後，再加入平均值、不確定度、圖表與重力加速度計算，避免使用錯誤模型。</p></section>
+</main><footer>重力測量實驗紀錄｜資料暫存在目前瀏覽器，不會自動同步至 GitHub。</footer>
+<script>
+const records=[];const $=id=>document.getElementById(id);
+function render(){ $('count').textContent='目前 '+records.length+' 筆紀錄';$('rows').innerHTML=records.length?records.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+r.round+'</td><td>'+r.trial+'</td><td>'+r.value+'</td><td>'+esc(r.unit)+'</td><td>'+esc(r.notes)+'</td></tr>').join(''):'<tr><td colspan="6" class="muted">尚無測量資料</td></tr>';}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+$('add').onclick=()=>{const round=Number($('round').value),trial=Number($('trial').value),value=$('value').value;if(!Number.isInteger(round)||round<1||!Number.isInteger(trial)||trial<1||value.trim()===''){alert('請輸入有效的輪次、次數及實測數值。');return;}records.push({round,trial,value:Number(value),unit:$('unit').value.trim(),notes:$('notes').value.trim()});$('trial').value=trial+1;$('value').value='';$('notes').value='';render();};
+$('csv').onclick=()=>{if(!records.length){alert('目前沒有可匯出的資料。');return;}const q=s=>'"'+String(s).replace(/"/g,'""')+'"';const lines=[['measurement_id','round','trial','value','unit','conditions','notes'],...records.map((r,i)=>[i+1,r.round,r.trial,r.value,r.unit,'',r.notes])];const blob=new Blob(['\ufeff'+lines.map(row=>row.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='gravity_measurements.csv';a.click();URL.revokeObjectURL(a.href);};
+$('clear').onclick=()=>{if(confirm('確定清除目前瀏覽器中的所有紀錄？請先匯出備份。')){records.length=0;render();}};
+render();
+</script></body></html>
